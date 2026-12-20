@@ -7,7 +7,8 @@ const overflowSizes = {
   md: 'h-10 min-w-10 text-xs',
   lg: 'h-12 min-w-12 text-sm',
 }
-const overlap = { xs: '-ml-1.5', sm: '-ml-2', md: '-ml-2.5', lg: '-ml-3' }
+// Overlap is ~18% of the avatar width so both initials stay readable behind the next avatar.
+const overlap = { xs: '-ml-1', sm: '-ml-1.5', md: '-ml-2', lg: '-ml-2' }
 
 /** Overlapping avatars; extra members collapse into a "+N" bubble. `names`: string[] */
 export default function AvatarStack({ names = [], max = 4, size = 'sm', className }) {
@@ -15,14 +16,14 @@ export default function AvatarStack({ names = [], max = 4, size = 'sm', classNam
   const extra = names.length - shown.length
 
   return (
-    <div className={cn('flex items-center', className)}>
+    <div role="group" aria-label={names.join(', ')} className={cn('flex items-center', className)}>
       {shown.map((name, i) => (
         <Avatar
           key={`${name}-${i}`}
           name={name}
           size={size}
           ring
-          className={cn(i > 0 && overlap[size], 'transition-transform duration-200 hover:z-10 hover:-translate-y-0.5')}
+          className={cn(i > 0 && overlap[size], 'relative transition-transform duration-200 hover:z-10 hover:-translate-y-0.5')}
         />
       ))}
       {extra > 0 && (

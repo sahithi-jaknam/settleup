@@ -5,10 +5,11 @@ import { X } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 const widths = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl' }
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])'
 
 /**
  * Animated dialog. Closes on Escape and on backdrop click, locks page scroll,
- * moves focus into the dialog and restores it on close.
+ * keeps Tab / Shift+Tab focus inside the dialog, and restores focus on close.
  */
 export default function Modal({ open, onClose, title, description, icon: Icon, size = 'md', footer, children }) {
   const titleId = useId()
@@ -23,7 +24,25 @@ export default function Modal({ open, onClose, title, description, icon: Icon, s
     if (!open) return undefined
     const previous = document.activeElement
     const onKey = (e) => {
-      if (e.key === 'Escape') onCloseRef.current?.()
+      if (e.key === 'Escape') {
+        onCloseRef.current?.()
+        return
+      }
+      if (e.key !== 'Tab' || !panelRef.current) return
+      // Focus trap: wrap from the last focusable element to the first and back.
+      const focusable = [...panelRef.current.querySelectorAll(FOCUSABLE)].filter(
+        (el) => !el.disabled && el.offsetParent !== null,
+      )
+      if (focusable.length === 0) return
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey && (document.activeElement === first || !panelRef.current.contains(document.activeElement))) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
     }
     document.addEventListener('keydown', onKey)
     const { overflow } = document.body.style
