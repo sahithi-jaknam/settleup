@@ -8,8 +8,13 @@ final class Names {
     private Names() {
     }
 
+    /** Trimmed name with single inner spaces; blank input becomes null so it reads as "required". */
     static String clean(String value) {
-        return value == null ? null : value.strip().replaceAll("\\s+", " ");
+        if (value == null) {
+            return null;
+        }
+        String cleaned = value.strip().replaceAll("\\s+", " ");
+        return cleaned.isEmpty() ? null : cleaned;
     }
 
     static List<String> cleanAll(List<String> values) {
