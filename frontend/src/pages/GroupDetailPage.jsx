@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { HandCoins, Plus, Receipt, Scale, UserPlus, Users, Wallet, Zap } from 'lucide-react'
@@ -9,6 +9,9 @@ import BalancesTab from '../features/balances/BalancesTab'
 import SimplifyTab from '../features/simplify/SimplifyTab'
 import SettleTab from '../features/settle/SettleTab'
 import { getGroup } from '../api/groupsApi'
+import { getExpenses } from '../api/expensesApi'
+import { getBalances } from '../api/balancesApi'
+import { moneySign, toNumber } from '../lib/money'
 import GroupHeaderCard from '../features/groups/GroupHeaderCard'
 import GroupDetailSkeleton from '../features/groups/GroupDetailSkeleton'
 import GroupUnavailable from '../features/groups/GroupUnavailable'
@@ -36,6 +39,30 @@ export default function GroupDetailPage() {
   const [errorMessage, setErrorMessage] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
   const memberInputRef = useRef(null)
+
+  // ---- Stats + shared refresh for the tabs
+  const [refreshKey, setRefreshKey] = useState(0)
+  const [stats, setStats] = useState({ total: 0, expenseCount: 0, open: 0, loaded: false })
+
+  useEffect(() => {
+    let alive = true
+    Promise.all([getExpenses(groupId), getBalances(groupId)])
+      .then(([expenses, balances]) => {
+        if (!alive) return
+        setStats({
+          total: expenses.reduce((s, e) => s + toNumber(e.amount), 0),
+          expenseCount: expenses.length,
+          open: balances.filter((b) => moneySign(b.net) !== 0).length,
+          loaded: true,
+        })
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [groupId, refreshKey])
+
+  const onDataChanged = useCallback(() => setRefreshKey((k) => k + 1), [])
 
   useEffect(() => {
     let alive = true
@@ -114,7 +141,13 @@ export default function GroupDetailPage() {
 
           {/* Stats */}
           <motion.div variants={staggerContainer(0.08)} initial="hidden" animate="show" className="mb-6 grid gap-4 sm:grid-cols-3">
-            <StatCard label="Total spent" value={0} icon={Wallet} tone="brand" trend="Across all expenses" />
+            <StatCard
+              label="Total spent"
+              value={stats.total}
+              icon={Wallet}
+              tone="brand"
+              trend={`Across ${stats.expenseCount} ${stats.expenseCount === 1 ? 'expense' : 'expenses'}`}
+            />
             <StatCard
               label="Your group size"
               value={group.memberCount}
@@ -123,7 +156,15 @@ export default function GroupDetailPage() {
               tone="accent"
               trend={group.memberCount > 0 ? `${group.memberCount === 1 ? '1 person' : `${group.memberCount} people`} splitting costs` : 'Add members to start'}
             />
-            <StatCard label="Open balances" value={0} money={false} icon={Scale} tone="neutral" trend="Members not yet settled" />
+            <StatCard
+              label="Open balances"
+              value={stats.loaded && stats.open === 0 ? 'All settled' : stats.open}
+              money={false}
+              format={stats.loaded && stats.open === 0 ? () => 'All settled' : undefined}
+              icon={Scale}
+              tone={stats.open > 0 ? 'debt' : 'neutral'}
+              trend={stats.open > 0 ? `${stats.open === 1 ? 'Member' : 'Members'} not yet settled` : 'Nobody owes anything'}
+            />
           </motion.div>
 
           <MembersCard group={group} onMemberAdded={onMemberAdded} inputRef={memberInputRef} />
@@ -144,7 +185,7 @@ export default function GroupDetailPage() {
           transition={{ duration: 0.25 }}
           className="pt-6"
         >
-          <ActiveTab groupId={groupId} />
+          <ActiveTab groupId={groupId} group={group} refreshKey={refreshKey} onDataChanged={onDataChanged} />
         </motion.div>
       </AnimatePresence>
     </PageContainer>
