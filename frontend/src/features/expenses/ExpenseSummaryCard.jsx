@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { CircleAlert, CircleCheck, Info, Receipt, Sparkles, X } from 'lucide-react'
+import { CircleAlert, CircleCheck, CornerDownLeft, Info, Receipt, Sparkles, X } from 'lucide-react'
 import { AnimatedNumber, Avatar, Badge, Button, Card } from '../../components/ui'
 import { cn } from '../../lib/cn'
 import { formatMoney } from '../../lib/money'
@@ -36,10 +36,11 @@ export function SplitStatus({ status, progress }) {
  * Sticky live summary: total, payer, split type, per-person shares, who gets money back,
  * the status bar and the submit button (linked to the form by `formId`).
  */
-export default function ExpenseSummaryCard({ formId, description, amount, payer, type, rows, split, canSubmit, submitting, cancelTo }) {
+export default function ExpenseSummaryCard({ formId, description, category, amount, payer, type, rows, split, canSubmit, submitting, cancelTo }) {
   const option = SPLIT_OPTIONS.find((o) => o.id === type)
   const payerRow = rows.find((r) => r.member.id === payer?.id)
   const getsBack = amount != null && payer ? amount - (payerRow?.share ?? 0) : null
+  const CategoryIcon = description && category ? category.icon : Receipt
 
   return (
     <Card padding="none" className="overflow-hidden">
@@ -57,8 +58,9 @@ export default function ExpenseSummaryCard({ formId, description, amount, payer,
             <AnimatedNumber value={(amount ?? 0) / 100} duration={0.5} />
           </p>
           <p className="mt-1 flex items-center gap-1.5 truncate text-sm text-slate-300">
-            <Receipt size={14} className="shrink-0" aria-hidden="true" />
+            <CategoryIcon size={14} className="shrink-0" aria-hidden="true" />
             <span className="truncate">{description || 'Untitled expense'}</span>
+            {description && category && <span className="sr-only">, category {category.label}</span>}
           </p>
         </div>
       </div>
@@ -113,6 +115,14 @@ export default function ExpenseSummaryCard({ formId, description, amount, payer,
           <Button to={cancelTo} variant="ghost" icon={X} fullWidth>
             Cancel
           </Button>
+          <p className="hidden items-center justify-center gap-1.5 text-xs text-slate-400 sm:flex">
+            Press
+            <kbd className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-sans text-[11px] font-semibold text-slate-500 shadow-[0_1px_0_var(--color-slate-200)]">
+              <CornerDownLeft size={11} aria-hidden="true" />
+              Enter
+            </kbd>
+            in any field to save
+          </p>
         </div>
       </div>
     </Card>
