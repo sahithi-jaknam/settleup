@@ -17,4 +17,8 @@ public interface ExpenseSplitRepository extends JpaRepository<ExpenseSplit, Long
             order by s.id
             """)
     List<ExpenseSplit> findByExpenseIds(@Param("expenseIds") Collection<Long> expenseIds);
+
+    /** Total of each member's shares across the group's expenses. */
+    @Query("select s.member.id as memberId, sum(s.share) as total from ExpenseSplit s where s.expense.group.id = :groupId group by s.member.id")
+    List<MemberTotal> sumSharesByMember(@Param("groupId") Long groupId);
 }

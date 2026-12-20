@@ -16,4 +16,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             order by e.createdAt desc, e.id desc
             """)
     List<Expense> findByGroupIdNewestFirst(@Param("groupId") Long groupId);
+
+    /** Total each member paid for expenses in the group. */
+    @Query("select e.paidBy.id as memberId, sum(e.amount) as total from Expense e where e.group.id = :groupId group by e.paidBy.id")
+    List<MemberTotal> sumPaidByMember(@Param("groupId") Long groupId);
 }
