@@ -1,6 +1,8 @@
 package com.example.Split.exception;
 
 import jakarta.validation.ConstraintViolationException;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 @Slf4j
 @RestControllerAdvice
@@ -49,6 +53,22 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleUnreadable(HttpMessageNotReadableException ex) {
+        // A well-formed body with a wrong value type, e.g. splitType "HALF" or amount "abc".
+        if (ex.getMostSpecificCause() instanceof InvalidFormatException ife) {
+            String field = ife.getPath().stream()
+                    .map(JacksonException.Reference::getPropertyName)
+                    .filter(Objects::nonNull)
+                    .reduce((first, second) -> second)
+                    .orElse("A field");
+            Class<?> target = ife.getTargetType();
+            if (target != null && target.isEnum()) {
+                String allowed = Arrays.stream(target.getEnumConstants())
+                        .map(Object::toString)
+                        .collect(Collectors.joining(", "));
+                return error(HttpStatus.BAD_REQUEST, field + " must be one of " + allowed);
+            }
+            return error(HttpStatus.BAD_REQUEST, field + " has an invalid value");
+        }
         return error(HttpStatus.BAD_REQUEST, "Request body is missing or malformed");
     }
 
