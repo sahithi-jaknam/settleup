@@ -41,7 +41,7 @@ export default function MemberChipInput({ names, draft, onDraftChange, onAdd, on
       </div>
 
       <div className="flex gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <UserPlus
             size={18}
             className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"

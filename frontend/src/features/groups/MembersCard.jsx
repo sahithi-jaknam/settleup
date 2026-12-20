@@ -80,7 +80,7 @@ export default function MembersCard({ group, onMemberAdded, inputRef }) {
             }}
             error={error}
             disabled={saving}
-            className="flex-1"
+            className="min-w-0 flex-1"
           />
           <Button type="submit" loading={saving} icon={UserPlus} className="shrink-0">
             <span className="hidden sm:inline">Add member</span>

@@ -2,22 +2,37 @@ import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { ArrowUpRight, CalendarDays, Users } from 'lucide-react'
 import { AvatarStack, Badge, Card } from '../../components/ui'
-import { fadeRise } from '../../lib/motion'
+import HighlightText from './HighlightText'
+import { cardLayoutTransition, cardVariants } from './cardMotion'
 import { initialsOf } from '../../lib/avatar'
 import { coverFor, formatCreated, pluralize } from './groupUtils'
 
-/** Clickable group card: generated gradient cover, avatars, member count and created date. */
-export default function GroupCard({ group }) {
+/**
+ * Clickable group card: generated gradient cover, member-count badge, avatars and created date.
+ * `highlight` marks the matching part of the name while searching. `ref` lets AnimatePresence
+ * measure the card when it leaves the grid (React 19 passes ref as a prop).
+ */
+export default function GroupCard({ group, highlight, index = 0, ref }) {
   const names = group.members.map((m) => m.name)
 
   return (
-    <motion.div variants={fadeRise} layout>
+    <motion.div
+      ref={ref}
+      variants={cardVariants}
+      custom={index}
+      initial="hidden"
+      animate="show"
+      exit="exit"
+      layout
+      transition={cardLayoutTransition}
+      className="min-w-0"
+    >
       <Card
         as={Link}
         to={`/groups/${group.id}`}
         hover
         padding="none"
-        className="group block h-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="group block h-full overflow-hidden outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 focus-visible:border-brand-500"
         aria-label={`Open ${group.name}, ${pluralize(group.memberCount, 'member')}`}
       >
         {/* Cover */}
@@ -29,6 +44,10 @@ export default function GroupCard({ group }) {
           >
             {initialsOf(group.name)}
           </span>
+          <Badge tone="dark" size="xs" icon={Users} className="absolute left-3 top-3 backdrop-blur-md">
+            <span className="tabular-nums">{group.memberCount}</span>
+            <span className="sr-only"> {group.memberCount === 1 ? 'member' : 'members'}</span>
+          </Badge>
           <span className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white opacity-0 backdrop-blur transition-all duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
             <ArrowUpRight size={16} aria-hidden="true" />
           </span>
@@ -46,7 +65,7 @@ export default function GroupCard({ group }) {
             )}
           </div>
           <h3 className="mt-3 truncate text-lg font-bold text-slate-900 transition-colors group-hover:text-brand-700">
-            {group.name}
+            <HighlightText text={group.name} query={highlight} />
           </h3>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-slate-500">
             {group.memberCount > 0 ? (

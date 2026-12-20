@@ -93,7 +93,6 @@ export default function CreateGroupModal({ open, onClose, onCreated }) {
         <Input
           label="Group name"
           required
-          autoFocus
           placeholder="e.g. Goa trip, Flat 402, Friday dinner"
           value={form.name}
           maxLength={60}
