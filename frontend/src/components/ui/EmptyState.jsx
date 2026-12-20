@@ -22,11 +22,12 @@ const ILLUSTRATIONS = {
 /**
  * Friendly empty state: illustration, title, text and a call to action.
  * `illustration`: groups | expenses | balances | simplify | settled | notfound, or a React node.
- * `action`: any node (usually a <Button>).
+ * `action`: any node (usually a <Button>). `titleAs`: heading tag (default h3).
  */
 export default function EmptyState({
   illustration = 'groups',
   title,
+  titleAs: TitleTag = 'h3',
   description,
   action,
   secondaryAction,
@@ -51,7 +52,7 @@ export default function EmptyState({
       <div className={cn('mb-5', compact ? 'w-32' : 'w-44 sm:w-52')}>
         {Art ? <Art className="h-auto w-full" /> : illustration}
       </div>
-      {title && <h3 className="text-lg font-bold text-slate-900 sm:text-xl">{title}</h3>}
+      {title && <TitleTag className="text-lg font-bold text-slate-900 sm:text-xl">{title}</TitleTag>}
       {description && <p className="mt-2 max-w-md text-sm leading-relaxed text-slate-500">{description}</p>}
       {(action || secondaryAction) && (
         <div className="mt-6 flex flex-col items-center gap-2 sm:flex-row">
